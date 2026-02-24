@@ -49,6 +49,10 @@ tags:
     description: Management and query of the device's firmware version.
   - name: Pairing Management
     description: Management of device pairings associated with the user account.
+  - name: Webhooks
+    description: |
+      Real-time event notifications sent by V2C Cloud to your registered endpoint URL.
+      V2C sends an HTTP POST request whenever a charging session starts or ends on any of your devices.
 security:
   - apiKeyAuth: []
 paths:
@@ -1709,6 +1713,61 @@ paths:
             curl -X 'GET' \
               'https://v2c.cloud/kong/v2c_service/pairings/me' \
               -H 'apikey: {APIKEY}'
+webhooks:
+  startCharge:
+    post:
+      tags:
+        - Webhooks
+      summary: Charge Started
+      description: |
+        V2C Cloud sends this POST request to your registered URL when a charging session begins
+        on any of your devices. At this point `energy`, `energyByHour`, and `rfidCode` are empty.
+
+        Your endpoint must respond with HTTP `200` to acknowledge receipt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEventPayload'
+            example:
+              idCharge: "2026-02-24 15:03:31"
+              deviceId: "1A275S"
+              method: "startcharge"
+              datetime: "2026-02-24 15:03:31"
+              energy: ""
+              energyByHour: ""
+              rfidCode: ""
+      responses:
+        '200':
+          description: Event acknowledged successfully.
+  endCharge:
+    post:
+      tags:
+        - Webhooks
+      summary: Charge Ended
+      description: |
+        V2C Cloud sends this POST request to your registered URL when a charging session ends
+        on any of your devices. All fields are populated with the session data.
+
+        Your endpoint must respond with HTTP `200` to acknowledge receipt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEventPayload'
+            example:
+              idCharge: "2026-02-24 15:03:31"
+              deviceId: "1A275S"
+              method: "endcharge"
+              datetime: "2026-02-24 15:03:47"
+              energy: "0.000"
+              energyByHour: "0.000"
+              rfidCode: "7c:26:9e:07:5d"
+      responses:
+        '200':
+          description: Event acknowledged successfully.
 components:
   securitySchemes:
     apiKeyAuth:
@@ -1927,4 +1986,40 @@ components:
       properties:
         message:
           type: string
-          example: 'Command executed successfully'
+    WebhookEventPayload:
+      type: object
+      description: |
+        Payload delivered by V2C Cloud to your registered webhook URL on each charge event.
+        The `method` field identifies the event type (`startcharge` or `endcharge`).
+      properties:
+        idCharge:
+          type: string
+          description: Unique identifier of the charge session (timestamp of session start).
+          example: "2026-02-24 15:03:31"
+        deviceId:
+          type: string
+          description: Unique identifier of the device (charger) that generated the event.
+          example: "1A275S"
+        method:
+          type: string
+          description: Event type.
+          enum:
+            - startcharge
+            - endcharge
+          example: "endcharge"
+        datetime:
+          type: string
+          description: Date and time when the event occurred (format `YYYY-MM-DD HH:MM:SS`).
+          example: "2026-02-24 15:03:47"
+        energy:
+          type: string
+          description: Total energy delivered in the session (kWh). Empty string on `startcharge`.
+          example: "0.000"
+        energyByHour:
+          type: string
+          description: Energy delivered per hour during the session. Empty string on `startcharge`.
+          example: "0.000"
+        rfidCode:
+          type: string
+          description: UID of the RFID card used to start the charge. Empty string if no card was used.
+          example: "7c:26:9e:07:5d"

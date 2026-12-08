@@ -996,7 +996,7 @@ paths:
           label: 'cURL'
           source: |
             curl -X 'POST' \
-              'https://v2c.cloud/kong/v2c_service/thirdparty/device/currentstatecharge?deviceId=YOUR_DEVICE_ID' \
+              'https://v2c.cloud/kong/v2c_service/device/currentstatecharge?deviceId=YOUR_DEVICE_ID' \
               -H 'apikey: {APIKEY}'
   /device/reported:
     get:

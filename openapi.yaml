@@ -18,18 +18,31 @@ info:
     For more information, visit: https://v2charge.com/support/v2c-cloud/get-token-id-api-rest-cloud/
 
     # Rate Limiting
-    Each user is subject to a rate limit of **1000 daily calls** (requests). Should you require a higher volume of calls, please contact V2C technical support.
+    Each user is subject to a rate limit of **1000 daily calls** (requests). Should you require a higher volume of calls, please contact [V2C technical support](https://servicedesk.v2charge.com/).
 
     All successful responses will include the following headers for usage monitoring:
 
     * **`RateLimit-Limit`**: The maximum number of requests allowed in the daily period (e.g., 1000).
     * **`RateLimit-Remaining`**: The number of requests remaining in the current daily period.
+
+    # Responses and errors
+    Command endpoints answer `200` with the plain-text body `Command executed successfully` as soon as the charger accepts the command. The new value shows up in `GET /device/reported` a few seconds later.
+
+    | Status | Meaning |
+    | :--- | :--- |
+    | `400` | A required parameter is missing or has the wrong name (the body is an HTML error page), the `apikey` header is missing, or the charger rejected the command (plain-text body `Bad Request`). |
+    | `401` | The `apikey` is not valid. |
+    | `403` | The device is not paired with the account that owns the `apikey`. |
+    | `500` | The charger is offline (the body contains the IoT Hub error `404103`, "the requested device isn't online") or the server failed. Wait for the charger to reconnect and try again. |
+
+    # Commands that restart the charger
+    Changing dynamic power control (`/device/dynamic`) or OCPP (`/device/ocpp`) restarts the charger's connection, and `/device/reboot` restarts the charger. Until it is back online (usually between 10 and 60 seconds) every command returns `500`. Check `GET /device/connected` before sending the next command.
   version: 1.0.0
   contact:
     name: V2C Support
-    email: info@v2charge.com
+    url: https://servicedesk.v2charge.com/
 servers:
-  - url: https://v2c.cloud/kong/v2c_service/
+  - url: https://v2c.cloud/kong/v2c_service
     description: V2C Production Server
 tags:
   - name: Device Control & Configuration
@@ -69,11 +82,13 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -99,11 +114,13 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -118,8 +135,8 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Set Maximum Charging Current
-      description: Updates the maximum charging current (in Amperes) allowed for the session.
-      operationId: executeChangeIntesityThirdpartyCommand
+      description: Updates the maximum charging current (in Amperes) allowed for the session. The value cannot exceed the vehicle maximum (`max_car_int`); otherwise the API returns `400`.
+      operationId: executeChangeIntensityThirdpartyCommand
       parameters:
         - name: deviceId
           in: query
@@ -135,11 +152,13 @@ paths:
           example: '16'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -172,11 +191,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -197,7 +218,7 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Activate/Deactivate Dynamic Power Control
-      description: 'Enables or disables dynamic power control (load balancing). 0: Dynamic Off, 1: Dynamic On.'
+      description: 'Enables or disables dynamic power control (load balancing). 0: Dynamic Off, 1: Dynamic On. Changing it restarts the charger''s connection: wait until it is back online before sending another command.'
       operationId: executeChangeDynamicCommand
       parameters:
         - name: deviceId
@@ -215,11 +236,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -252,15 +275,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponseSuccess'
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -276,7 +297,7 @@ paths:
         - Device Control & Configuration
       summary: Set Vehicle Maximum Accepted Current
       description: Updates the maximum charging current (in Amperes) that the connected electric vehicle (EV) can accept.
-      operationId: executeChangeMaxCarIntesityCommand
+      operationId: executeChangeMaxCarIntensityCommand
       parameters:
         - name: deviceId
           in: query
@@ -292,11 +313,13 @@ paths:
           example: '32'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -312,7 +335,7 @@ paths:
         - Device Control & Configuration
       summary: Set Vehicle Minimum Accepted Current
       description: Updates the minimum charging current (in Amperes) that the connected electric vehicle (EV) requires to charge.
-      operationId: executeChangeMinCarIntesityCommand
+      operationId: executeChangeMinCarIntensityCommand
       parameters:
         - name: deviceId
           in: query
@@ -328,11 +351,13 @@ paths:
           example: '6'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -347,8 +372,8 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Program Charge by Energy (kWh)
-      description: Configures the device to automatically stop charging after a specific amount of energy (in kWh) has been delivered.
-      operationId: executeChargerUntilEnergyCommand
+      description: Configures the device to automatically stop charging after a specific amount of energy (in kWh) has been delivered. The charger returns `400` if it cannot start the charge, for example when no vehicle is connected.
+      operationId: executeChargeUntilEnergyCommand
       parameters:
         - name: deviceId
           in: query
@@ -364,11 +389,13 @@ paths:
           example: '10'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -383,8 +410,8 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Program Charge by Time (Minutes)
-      description: Configures the device to automatically stop charging after a specific duration (in minutes).
-      operationId: executeChargerUntilMinutesCommand
+      description: Configures the device to automatically stop charging after a specific duration (in minutes). The charger returns `400` if it cannot start the charge, for example when no vehicle is connected.
+      operationId: executeChargeUntilMinutesCommand
       parameters:
         - name: deviceId
           in: query
@@ -400,11 +427,13 @@ paths:
           example: '60'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -419,7 +448,7 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Start Scheduled Charge by Energy (kWh)
-      description: Starts a charging session that is scheduled to stop after delivering a specified amount of energy (in kWh).
+      description: Starts a charging session that is scheduled to stop after delivering a specified amount of energy (in kWh). The charger returns `400` if it cannot start the charge, for example when no vehicle is connected.
       operationId: executeStartChargeKWCommand
       parameters:
         - name: deviceId
@@ -436,11 +465,13 @@ paths:
           example: '15'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -455,7 +486,7 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Start Scheduled Charge by Time
-      description: Starts a charging session that is scheduled to stop after a specified number of minutes.
+      description: Starts a charging session that is scheduled to stop after a specified number of minutes. The charger returns `400` if it cannot start the charge, for example when no vehicle is connected.
       operationId: executeStartChargeMinutesCommand
       parameters:
         - name: deviceId
@@ -472,11 +503,13 @@ paths:
           example: '120'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -491,7 +524,7 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Program Charging Timer
-      description: Configures a start/end time timer (timerId) on the device for scheduled charging.
+      description: Configures one of the device's two charging timers (`timerId` 0 or 1) with a start time, an end time and the days of the week. To disable a timer, send `00:00`-`00:00` with `daysOfWeek` `8`. Returns `406` if the times or the days are not valid.
       operationId: programTimerCommand
       parameters:
         - name: deviceId
@@ -505,6 +538,7 @@ paths:
           required: true
           schema:
             type: string
+            enum: ['0', '1']
           example: '1'
       requestBody:
         required: true
@@ -514,11 +548,15 @@ paths:
               $ref: '#/components/schemas/TimerDTO'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
+        '406':
+          description: Invalid timer data (`TIMER DTO NOT VALID`).
         '500':
           description: Server Exception
       x-codeSamples:
@@ -540,7 +578,7 @@ paths:
         - Device Control & Configuration
       summary: Set Installation Type
       description: 'Updates the electrical installation type. 0: Monophase, 1: Three-phase, 2: Photovoltaic.'
-      operationId: executeChangeInstalationTypeCommand
+      operationId: executeChangeInstallationTypeCommand
       parameters:
         - name: deviceId
           in: query
@@ -557,11 +595,13 @@ paths:
           example: '0'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -576,12 +616,12 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Enable/Disable OCPP Functionality
-      description: 'Activates or deactivates the Open Charge Point Protocol (OCPP) functionality. 0: OCPP Off, 1: OCPP On.'
+      description: 'Activates or deactivates the Open Charge Point Protocol (OCPP) functionality. 0: OCPP Off, 1: OCPP On. Changing it restarts the charger''s connection: wait until it is back online before sending another command.'
       operationId: executeChangeOcppCommand
       parameters:
         - name: id
           in: query
-          description: The device's ID
+          description: "The device's ID. This endpoint takes `id`, not `deviceId`: `deviceId` returns `400`."
           required: true
           schema:
             type: string
@@ -595,11 +635,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -619,7 +661,7 @@ paths:
       parameters:
         - name: id
           in: query
-          description: The device's ID
+          description: "The device's ID. This endpoint takes `id`, not `deviceId`: `deviceId` returns `400`."
           required: true
           schema:
             type: string
@@ -632,11 +674,13 @@ paths:
           example: 'V2C_Charger_001'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -656,7 +700,7 @@ paths:
       parameters:
         - name: id
           in: query
-          description: The device's ID
+          description: "The device's ID. This endpoint takes `id`, not `deviceId`: `deviceId` returns `400`."
           required: true
           schema:
             type: string
@@ -669,11 +713,13 @@ paths:
           example: 'ws://ocpp.server.com/endpoint'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -705,11 +751,13 @@ paths:
           example: '5000'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -725,11 +773,11 @@ paths:
         - Device Control & Configuration
       summary: Configure Inverter IP Address
       description: Configures the IP address of the connected solar inverter (e.g., Huawei).
-      operationId: executeChangeHuaweiIPCommand
+      operationId: executeChangeInverterIPCommand
       parameters:
         - name: id
           in: query
-          description: The device's ID
+          description: "The device's ID. This endpoint takes `id`, not `deviceId`: `deviceId` returns `400`."
           required: true
           schema:
             type: string
@@ -739,14 +787,17 @@ paths:
           required: true
           schema:
             type: string
-          example: '192.168.1.100'
+          description: 'JSON string with the inverter IP and type, as returned in `huawei_ip` by `GET /device/reported`. Keep the `type` the charger already has. Sending only the IP overwrites that format.'
+          example: '{"ip":"192.168.1.100","type":"0"}'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -754,7 +805,8 @@ paths:
           label: 'cURL'
           source: |
             curl -X 'POST' \
-              'https://v2c.cloud/kong/v2c_service/device/inverter_ip?id=YOUR_DEVICE_ID&value=192.168.1.100' \
+              'https://v2c.cloud/kong/v2c_service/device/inverter_ip?id=YOUR_DEVICE_ID' \
+              --data-urlencode 'value={"ip":"192.168.1.100","type":"0"}' \
               -H 'apikey: {APIKEY}'
   /device/wifi:
     post:
@@ -784,11 +836,13 @@ paths:
           example: 'MyWifiPassword123'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -804,7 +858,7 @@ paths:
         - Device Control & Configuration
       summary: Set Connected Meter (Slave) Type
       description: 'Updates the connected energy meter (slave) type for load balancing. 0: Shelly, 1: V2C v2, 3: Huawei, 4: Solax, etc.'
-      operationId: executeChangeSlaveTipeCommand
+      operationId: executeChangeSlaveTypeCommand
       parameters:
         - name: deviceId
           in: query
@@ -820,11 +874,13 @@ paths:
           example: '3'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -839,7 +895,7 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Set Device Language
-      description: 'Changes the device''s display language. Values include 0: English, 1: Spanish, 2: Portuguese, etc.'
+      description: 'Changes the device''s display language. 0: English, 1: Spanish, 2: Portuguese, 3: French, 4: Italian, 5: German, 6: Romanian. `GET /device/reported` shows the language as a code (`en`, `es`…).'
       operationId: executeChangeLanguageCommand
       parameters:
         - name: deviceId
@@ -857,11 +913,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -894,11 +952,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -913,7 +973,7 @@ paths:
       tags:
         - Device Control & Configuration
       summary: Reboot Device
-      description: Executes a remote reboot command on the device.
+      description: 'Executes a remote reboot command on the device. The charger is offline while it restarts: wait until it is back online before sending another command.'
       operationId: executeRebootCommand
       parameters:
         - name: deviceId
@@ -924,11 +984,13 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -943,7 +1005,10 @@ paths:
       tags:
         - Device Status & Data Retrieval
       summary: Retrieve Current State Charge Data
-      description: Retrieves the device's comprehensive operational data, including charging status, power metrics, and error codes.
+      description: |
+        Retrieves the device's real-time operational data, including charging status, power metrics, and error codes. The data is read from the charger at the time of the request, so it fails with `500` if the charger is offline.
+
+        This is a `POST` request even though it does not change anything (`GET` returns `405`).
       operationId: executeCurrentStateChargeCommand
       parameters:
         - name: deviceId
@@ -953,8 +1018,8 @@ paths:
             type: string
           example: 'YOUR_DEVICE_ID'
       responses:
-        '200':
-          description: Command executed successfully. Returns device's real-time charging status.
+        '201':
+          description: Real-time charging status. Note that the status code is `201` and the `Content-Type` is `text/plain`, although the body is JSON.
           content:
             application/json:
               schema:
@@ -989,6 +1054,8 @@ paths:
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1014,11 +1081,43 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          description: Last state reported by the device. All values are strings; some (such as `powerweekday` or `huawei_ip`) contain JSON encoded as a string. The keys available depend on the model and firmware.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+              example:
+                deviceId: 'YOUR_DEVICE_ID'
+                model: 'TRYDANPRO'
+                version: '2.5.2.30'
+                connected: '1'
+                charge_state: '0'
+                intensity: '15'
+                min_car_int: '6'
+                max_car_int: '32'
+                locked: '1'
+                dynamic: '0'
+                charge_fv_mode: '0'
+                logo_led: '0'
+                language: 'es'
+                rfid_enable: '0'
+                inst_type: '0'
+                slave_type: '1'
+                ocpp: '0'
+                huawei_ip: '{"ip":"192.168.1.203","type":"0"}'
+                hourstart_00: '0'
+                hourend_00: '0'
+                daysofweek_00: '8'
+                programed: '0'
+                pause: '0'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1044,11 +1143,15 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          description: The device is connected. The response has no body.
+        '404':
+          description: The device is not connected.
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1063,23 +1166,36 @@ paths:
       tags:
         - Device Status & Data Retrieval
       summary: Scan for Visible WiFi Networks
-      description: Sends a command to the device to scan and return a list of all visible WiFi networks in its vicinity.
+      description: Sends a command to the device to scan and return a list of all visible WiFi networks in its vicinity. The scan takes a few seconds.
       operationId: getWifiListCommand
       parameters:
         - name: id
           in: query
-          description: The device's ID
+          description: "The device's ID. This endpoint takes `id`, not `deviceId`: `deviceId` returns `400`."
           required: true
           schema:
             type: string
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          description: Visible networks as `ssid_N` / `signal_N` pairs (signal from 0 to 3). The `Content-Type` is `text/plain`, although the body is JSON.
+          content:
+            text/plain:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+              example:
+                ssid_0: 'MyWifiNetwork'
+                signal_0: '3'
+                ssid_1: 'NeighbourWifi'
+                signal_1: '2'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1094,7 +1210,7 @@ paths:
       tags:
         - RFID Management
       summary: Activate RFID Card Learning Mode
-      description: Puts the device into a learning state to read and register a new physical RFID card.
+      description: Puts the device into a learning state to read and register a new physical RFID card. The request waits for a card to be presented to the reader; if no card is read within about 15 seconds it ends with `500` (timeout).
       operationId: executeSetTagRFIDCommand
       parameters:
         - name: deviceId
@@ -1111,11 +1227,13 @@ paths:
           example: 'NewCardName'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1129,7 +1247,7 @@ paths:
       tags:
         - RFID Management
       summary: Delete Registered RFID Card by Code
-      description: Deletes an RFID card from the device's whitelist using its unique code (UID).
+      description: Deletes an RFID card from the device's whitelist using its unique code (UID). Returns `400` if the code is not registered.
       operationId: executeDeleteTagRFIDCommand
       parameters:
         - name: deviceId
@@ -1146,11 +1264,13 @@ paths:
           example: 'RFID_UID_TO_DELETE'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1175,11 +1295,28 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          description: Registered cards. Each card is an array `[code, name, type]`.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: array
+                  prefixItems:
+                    - type: string
+                      description: Card UID
+                    - type: string
+                      description: Card name
+                    - type: number
+                      description: Card type
+              example:
+                - ['88:52:eb:49:e3:28', 'My card', 3.0]
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1217,11 +1354,13 @@ paths:
           example: 'ManualCardName'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1258,11 +1397,13 @@ paths:
           example: 'UpdatedCardName'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1295,11 +1436,13 @@ paths:
           example: '1'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1315,7 +1458,7 @@ paths:
         - Charging Statistics
       summary: Retrieve Charging Statistics by Device
       description: Gets the last 5 charging statistics for a specific device, with optional filtering by date range.
-      operationId: getStadisticsByDevice
+      operationId: getStatisticsByDevice
       parameters:
         - name: deviceId
           in: query
@@ -1346,6 +1489,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Statistic'
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1367,7 +1516,7 @@ paths:
         - Charging Statistics
       summary: Retrieve Global Charging Statistics
       description: Gets aggregated (global) charging statistics for all devices associated with the authenticated user, optionally filtered by date range.
-      operationId: getGlobalStadisticMe
+      operationId: getGlobalStatisticMe
       parameters:
         - name: endChargeDateStart
           in: query
@@ -1389,9 +1538,9 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/GlobalStadisticInfo'
+                $ref: '#/components/schemas/GlobalStatisticInfo'
+        '401':
+          description: Unauthorized
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1406,8 +1555,8 @@ paths:
       tags:
         - Advanced Power Profiles
       summary: Save New Advanced Power Profile (v2)
-      description: Creates and saves a new personalized power configuration profile.
-      operationId: savePersonalicePower
+      description: 'Creates a personalized power profile (or overwrites the one with the same name). The body must contain exactly two entries in `powers`: `type` 0 (weekdays) and `type` 1 (weekends). Saving a profile does not activate it, unless it is the active one.'
+      operationId: savePersonalizePower
       parameters:
         - name: deviceId
           in: query
@@ -1425,11 +1574,11 @@ paths:
           example: 'SolarMode'
         - name: updateAt
           in: query
-          description: The time when sent (for versioning/timestamping)
+          description: Timestamp of the change in **milliseconds since the Unix epoch**. It must be later than the device's last profile change; otherwise the API answers `208 Too old for update` and changes nothing.
           required: true
           schema:
             type: string
-          example: '2023-10-27T10:00:00Z'
+          example: '1765220000000'
       requestBody:
         required: true
         content:
@@ -1438,36 +1587,42 @@ paths:
               $ref: '#/components/schemas/PersonalPower'
       responses:
         '200':
-          description: OK
+          description: Profile saved. The response has no body.
+        '208':
+          description: '`updateAt` is not later than the last change (`Too old for update`). Nothing is saved.'
+        '400':
+          description: 'Invalid body, for example without the two `powers` entries (`Personalice power error saving`).'
         '401':
           description: Unauthorized
-        '404':
-          description: Not Found
+        '403':
+          description: The device is not paired with your account.
         '500':
-          description: Exception
+          description: Server Exception
       x-codeSamples:
         - lang: curl
           label: 'cURL'
           source: |
             curl -X 'POST' \
-              'https://v2c.cloud/kong/v2c_service/device/savepersonalicepower/v2?deviceId=YOUR_DEVICE_ID&name=SolarMode&updateAt=2023-10-27T10:00:00Z' \
+              'https://v2c.cloud/kong/v2c_service/device/savepersonalicepower/v2?deviceId=YOUR_DEVICE_ID&name=SolarMode&updateAt=1765220000000' \
               -H 'apikey: {APIKEY}' \
               -H 'Content-Type: application/json' \
               -d '{
-                "mode": "solar",
-                "value": 32
+                "powers": [
+                  {"type": 0, "tram": [{"hourStart": 0, "hourEnd": 24, "power": 3.7, "charge_fv_mode": 0}]},
+                  {"type": 1, "tram": [{"hourStart": 0, "hourEnd": 24, "power": 3.7, "charge_fv_mode": 0}]}
+                ]
               }'
   /device/personalicepower/v2:
     post:
       tags:
         - Advanced Power Profiles
-      summary: Update Existing Advanced Power Profile (v2)
-      description: Updates an existing personalized power configuration profile.
-      operationId: updatePersonalicePowerV2
+      summary: Activate Advanced Power Profile (v2)
+      description: 'Activates the saved profile called `name` and deactivates the previous one. Despite the method, it does not modify the profile: the request body is required but ignored, so send `{}`. To change a profile, save it again with `POST /device/savepersonalicepower/v2`.'
+      operationId: activatePersonalizePowerV2
       parameters:
         - name: id
           in: query
-          description: The device's ID
+          description: "The device's ID. This endpoint takes `id`, not `deviceId`: `deviceId` returns `400`."
           required: true
           schema:
             type: string
@@ -1481,44 +1636,47 @@ paths:
           example: 'SolarMode'
         - name: updateAt
           in: query
-          description: The time when sent (for versioning/timestamping)
+          description: Timestamp of the change in **milliseconds since the Unix epoch**. It must be later than the device's last profile change; otherwise the API answers `208 Too old for update` and changes nothing.
           required: true
           schema:
             type: string
-          example: '2023-10-27T10:01:00Z'
+          example: '1765220000000'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PersonalPower'
+              type: object
+              description: Ignored. Send an empty object.
+            example: {}
       responses:
         '200':
-          description: OK
+          description: Profile activated (`Command executed succesfully`).
+        '208':
+          description: '`updateAt` is not later than the last change (`Too old for update`).'
+        '400':
+          description: There is no profile with that name, or the charger rejected it (`Personalice power error`).
         '401':
           description: Unauthorized
-        '404':
-          description: Not Found
+        '403':
+          description: The device is not paired with your account.
         '500':
-          description: Exception
+          description: Server Exception
       x-codeSamples:
         - lang: curl
           label: 'cURL'
           source: |
             curl -X 'POST' \
-              'https://v2c.cloud/kong/v2c_service/device/personalicepower/v2?id=YOUR_DEVICE_ID&name=SolarMode&updateAt=2023-10-27T10:01:00Z' \
+              'https://v2c.cloud/kong/v2c_service/device/personalicepower/v2?id=YOUR_DEVICE_ID&name=SolarMode&updateAt=1765220000000' \
               -H 'apikey: {APIKEY}' \
               -H 'Content-Type: application/json' \
-              -d '{
-                "mode": "solar_updated",
-                "value": 30
-              }'
+              -d '{}'
     get:
       tags:
         - Advanced Power Profiles
-      summary: Retrieve Specific Advanced Power Profile (v2)
-      description: Retrieves a single personalized power configuration profile using its timestamp.
-      operationId: getPersonalicePowerv2
+      summary: Retrieve Active Advanced Power Profile (v2)
+      description: Returns the profile that is currently active on the device. The `updateAt` parameter is required but ignored.
+      operationId: getActivePersonalizePowerV2
       parameters:
         - name: deviceId
           in: query
@@ -1529,33 +1687,37 @@ paths:
           example: 'YOUR_DEVICE_ID'
         - name: updateAt
           in: query
-          description: The profile timestamp
+          description: Required, but ignored.
           required: true
           schema:
             type: string
-          example: '2023-10-27T10:00:00Z'
+          example: '1765220000000'
       responses:
         '200':
-          description: OK
+          description: Active profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PowerProfile'
         '401':
           description: Unauthorized
-        '404':
-          description: Not Found
+        '403':
+          description: The device is not paired with your account.
         '500':
-          description: Exception
+          description: Server Exception
       x-codeSamples:
         - lang: curl
           label: 'cURL'
           source: |
             curl -X 'GET' \
-              'https://v2c.cloud/kong/v2c_service/device/personalicepower/v2?deviceId=YOUR_DEVICE_ID&updateAt=2023-10-27T10:00:00Z' \
+              'https://v2c.cloud/kong/v2c_service/device/personalicepower/v2?deviceId=YOUR_DEVICE_ID&updateAt=1765220000000' \
               -H 'apikey: {APIKEY}'
     delete:
       tags:
         - Advanced Power Profiles
       summary: Delete Advanced Power Profile (v2)
       description: Deletes a personalized power configuration profile by its name and timestamp.
-      operationId: deletePersonalicePower
+      operationId: deletePersonalizePower
       parameters:
         - name: deviceId
           in: query
@@ -1573,26 +1735,28 @@ paths:
           example: 'SolarMode'
         - name: updateAt
           in: query
-          description: The profile timestamp
+          description: Timestamp of the change in **milliseconds since the Unix epoch**. It must be later than the device's last profile change; otherwise the API answers `208 Too old for update` and changes nothing.
           required: true
           schema:
             type: string
-          example: '2023-10-27T10:00:00Z'
+          example: '1765220000000'
       responses:
         '200':
-          description: OK
+          description: Profile deleted. If it was active, the device goes back to having no profile. The response has no body.
+        '208':
+          description: '`updateAt` is not later than the last change (`Too old for update`).'
         '401':
           description: Unauthorized
-        '404':
-          description: Not Found
+        '403':
+          description: The device is not paired with your account.
         '500':
-          description: Exception
+          description: Server Exception
       x-codeSamples:
         - lang: curl
           label: 'cURL'
           source: |
             curl -X 'DELETE' \
-              'https://v2c.cloud/kong/v2c_service/device/personalicepower/v2?deviceId=YOUR_DEVICE_ID&name=SolarMode&updateAt=2023-10-27T10:00:00Z' \
+              'https://v2c.cloud/kong/v2c_service/device/personalicepower/v2?deviceId=YOUR_DEVICE_ID&name=SolarMode&updateAt=1765220000000' \
               -H 'apikey: {APIKEY}'
   /device/personalicepower/all:
     get:
@@ -1600,7 +1764,7 @@ paths:
         - Advanced Power Profiles
       summary: Retrieve All Advanced Power Profiles
       description: Gets a list of all personalized power configuration profiles associated with the device.
-      operationId: getAllPersonalicePower
+      operationId: getAllPersonalizePower
       parameters:
         - name: deviceId
           in: query
@@ -1611,13 +1775,19 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: OK
+          description: All the profiles saved for the device.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PowerProfile'
         '401':
           description: Unauthorized
-        '404':
-          description: Not Found
+        '403':
+          description: The device is not paired with your account.
         '500':
-          description: Exception
+          description: Server Exception
       x-codeSamples:
         - lang: curl
           label: 'cURL'
@@ -1641,11 +1811,13 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          $ref: '#/components/responses/CommandOK'
         '400':
           description: Bad Request
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1671,9 +1843,32 @@ paths:
           example: 'YOUR_DEVICE_ID'
       responses:
         '200':
-          description: Command executed successfully
+          description: Firmware installed on the device.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versionId:
+                    type: string
+                    example: '2.5.2.30'
+                  modelId:
+                    type: string
+                    example: 'TRYDANPRO'
+                  commercialName:
+                    type: string
+                  status:
+                    type: string
+                  url:
+                    type: string
+                    description: Download URL of the firmware file
+                  isLast:
+                    type: boolean
+                    description: Whether this is the latest firmware available for the model
         '401':
           description: Unauthorized
+        '403':
+          description: The device is not paired with your account.
         '404':
           description: Device version not found
         '500':
@@ -1701,6 +1896,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PairingDTO'
+        '401':
+          description: Unauthorized
         '500':
           description: Server Exception
       x-codeSamples:
@@ -1713,6 +1910,7 @@ paths:
 webhooks:
   startCharge:
     post:
+      operationId: onChargeStart
       tags:
         - Webhooks
       summary: Charge Started
@@ -1740,6 +1938,7 @@ webhooks:
           description: Event acknowledged successfully.
   endCharge:
     post:
+      operationId: onChargeEnd
       tags:
         - Webhooks
       summary: Charge Ended
@@ -1772,6 +1971,14 @@ components:
       in: header
       name: apikey
       description: 'Personal API Key required for authentication, obtained from the V2C user portal.'
+  responses:
+    CommandOK:
+      description: The charger accepted the command. The new value appears in `GET /device/reported` a few seconds later.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Command executed successfully
   schemas:
     CurrentStateChargeResponse:
       type: object
@@ -1782,31 +1989,31 @@ components:
           description: Error code or message if dynamic control reports a fault. An empty string indicates no current error.
           example: '244'
         battery:
-          type: string
+          type: [string, number]
           description: Battery value reported by the dynamic control system.
           example: '0.000000'
         voltage:
-          type: string
+          type: [string, number]
           description: Charger's current voltage value (V).
           example: '230.50'
         intensity:
-          type: string
+          type: [string, number]
           description: Current charging current (A).
           example: '6'
         seconds:
-          type: string
+          type: [string, number]
           description: Duration of the current charging session in seconds.
           example: '93'
         photovoltaic_on:
-          type: string
+          type: [string, number]
           description: Status of the Photovoltaic (PV) charging mode. 0-> Off, 1->On.
           example: '1'
         house_power:
-          type: string
+          type: [string, number]
           description: Total current household power consumption (kW).
           example: '3.500000'
         charge_state:
-          type: string
+          type: [string, number]
           description: 'Current state of the charging process.'
           enum:
             - '0'
@@ -1824,23 +2031,27 @@ components:
             '5': General Fault
           example: '2'
         power:
-          type: string
+          type: [string, number]
           description: Power currently delivered to the vehicle (kW).
           example: '1.380000'
+        grid_power:
+          type: [string, number]
+          description: Power drawn from the grid, reported by dynamic control.
+          example: "0.000000"
         sun_power:
-          type: string
+          type: [string, number]
           description: Power reported from the solar panels (kW).
           example: '1.500000'
         phases:
-          type: string
+          type: [string, number]
           description: Number of phases currently used for charging (1 or 3).
           example: '1'
         cp_level:
-          type: string
+          type: [string, number]
           description: Control Pilot (CP) signal level (V).
           example: '248.000000'
         energy:
-          type: string
+          type: [string, number]
           description: Total energy delivered in the current charging session (kWh).
           example: '0.000000'
     TimerDTO:
@@ -1849,39 +2060,162 @@ components:
       properties:
         timeStart:
           type: string
-          format: time
+          description: Start time, `HH:mm` (24 h).
+          pattern: '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'
           example: '22:00'
         timeEnd:
           type: string
-          format: time
+          description: End time, `HH:mm` (24 h).
+          pattern: '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'
           example: '06:00'
         daysOfWeek:
           type: string
           description: >
-            String of digits representing the days of the week on which the timer is active.
-            Accepted values: 1–7, where 1=Monday and 7=Sunday.
-            Example: "123" means Monday, Tuesday and Wednesday.
-          example: '123'
+            String of digits representing the days of the week on which the timer is active:
+            1=Monday … 7=Sunday. Example: "12345" means Monday to Friday.
+            "8" disables the timer.
+          pattern: '^[0-8]+$'
+          example: '12345'
     PersonalPower:
       type: object
-      description: "Model for an Advanced Power Profile configuration."
+      description: "Advanced Power Profile to save: exactly two entries in `powers`, one for weekdays (`type` 0) and one for weekends (`type` 1)."
+      required: [powers]
       properties:
-        mode:
-          type: string
-          example: 'solar'
-        value:
-          type: integer
-          example: 32
-    PairingDTO:
+        powers:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/PowerByTram'
+    PowerByTram:
       type: object
-      description: "Device pairing information."
+      required: [type, tram]
       properties:
-        id:
+        type:
+          type: integer
+          enum: [0, 1]
+          description: '0: weekdays, 1: weekends.'
+        tram:
+          type: array
+          description: Time slots covering the day.
+          items:
+            $ref: '#/components/schemas/PowerTram'
+    PowerTram:
+      type: object
+      required: [hourStart, hourEnd, power]
+      properties:
+        hourStart:
+          type: integer
+          minimum: 0
+          maximum: 24
+          example: 0
+        hourEnd:
+          type: integer
+          minimum: 0
+          maximum: 24
+          example: 24
+        power:
+          type: number
+          description: Power limit for the slot.
+          example: 3.7
+        charge_fv_mode:
+          type: integer
+          description: 'Photovoltaic mode for the slot. 0: PV + Minimum Power, 1: Exclusive PV, 2: Maximum Power.'
+          example: 0
+        intensity:
+          type: object
+          description: Optional current limit per phase (A).
+          properties:
+            L1:
+              type: [integer, 'null']
+            L2:
+              type: [integer, 'null']
+            L3:
+              type: [integer, 'null']
+        bat_mode:
+          type: integer
+          description: Optional battery mode.
+        bat_prio:
+          type: integer
+          description: Optional battery priority.
+    PowerProfile:
+      type: object
+      description: A saved power profile, as returned by the API.
+      properties:
+        deviceId:
           type: string
-          example: 'pairing_id_123'
+          example: 'YOUR_DEVICE_ID'
         name:
           type: string
-          example: 'My Pairing'
+          example: 'SolarMode'
+        powerweekday:
+          type: string
+          description: Weekday slots (a `PowerByTram` object encoded as a JSON string).
+          example: '{"tram":[{"hourEnd":24,"intensity":{"L1":null,"L2":null,"L3":null},"hourStart":0,"power":3.7,"charge_fv_mode":0}],"type":0}'
+        powerweekend:
+          type: string
+          description: Weekend slots (a `PowerByTram` object encoded as a JSON string).
+          example: '{"tram":[{"hourEnd":24,"intensity":{"L1":null,"L2":null,"L3":null},"hourStart":0,"power":3.7,"charge_fv_mode":0}],"type":1}'
+        active:
+          type: boolean
+          example: true
+        updateAt:
+          type: string
+          format: date-time
+          example: '2026-12-08T20:14:40.000+00:00'
+    PairingDTO:
+      type: object
+      description: "A device paired with the user's account."
+      properties:
+        id:
+          type: integer
+          example: 98830
+        deviceId:
+          type: string
+          example: 'YOUR_DEVICE_ID'
+        userId:
+          type: string
+        email:
+          type: string
+          example: 'user@example.com'
+        tag:
+          type: string
+          description: Name given to the device
+          example: 'Home'
+        model:
+          type: integer
+        role:
+          type: integer
+        master:
+          type: boolean
+        guest:
+          type: boolean
+        enable:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        priceMode:
+          type: integer
+        price:
+          type: number
+        coCost:
+          type: number
+        sellPrice:
+          type: [number, 'null']
+        sellPriceMode:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     Statistic:
       type: object
       description: Detailed statistics for a single charging session. Returns the last 5 sessions if no date range is specified.
@@ -1933,8 +2267,7 @@ components:
           description: Energy consumed per hour, usually represented as a pipe-separated string (e.g., '0.9|3.5|3.6|1.6').
           example: "0.9|3.5|3.6|1.6"
         energyByHourFv:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: Energy provided by Photovoltaic (FV) per hour. Null if no FV data is available.
           example: null
         rfidCode:
@@ -1946,8 +2279,7 @@ components:
           description: Friendly name associated with the RFID card used.
           example: "Vicente"
         message:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: Optional status or informational message.
           example: null
         warning:
@@ -1958,6 +2290,8 @@ components:
           type: boolean
           description: Indicates if the session finished correctly.
           example: true
+        paymentEnabled:
+          type: boolean
         createdAt:
           type: string
           format: date-time
@@ -1968,21 +2302,18 @@ components:
           format: date-time
           description: Record last update timestamp on the cloud server.
           example: "2025-10-28T13:45:07.000+00:00"
-    GlobalStadisticInfo:
+    GlobalStatisticInfo:
       type: object
-      description: "Aggregated charging statistics across multiple devices or a period."
+      description: "Totals for all the user's devices in the period."
       properties:
-        totalEnergy:
+        energy:
           type: number
+          description: Total energy (kWh).
           example: 1500.75
-        totalCharges:
-          type: integer
-          example: 120
-    ApiResponseSuccess:
-      type: object
-      properties:
-        message:
-          type: string
+        cost:
+          type: number
+          description: Total cost.
+          example: 210.4
     WebhookEventPayload:
       type: object
       description: |

@@ -19,16 +19,18 @@ npm run preview
 npx @redocly/cli build-docs openapi.yaml -t template.hbs -o index.html
 ```
 
-> Note: The `npm run build` script in `package.json` omits the `-t template.hbs` flag. Always use the full command above to apply the custom template.
+Use `npm run build` (runs `build.sh`): it builds with the custom template, replaces the CDN `redoc.standalone.js` with the local `redoc.js` and removes the Redocly wrapper `<div>`.
 
-**Post-build step:** After building, the generated `index.html` references `redoc.standalone.js`. This must be replaced with the local `redoc.js` file, and any wrapper `<div>` injected by Redocly should be removed. Do this manually or via script after each build.
+## Deployment
+
+Pushing to `main` deploys https://api.v2charge.com automatically (proj-deploy on servidor-4 polls GitHub every 2 minutes, builds the `Dockerfile`, which runs `build.sh`, and rolls back if the healthcheck fails). `docker-compose.yml`, `Dockerfile` and `nginx.conf` are the production setup: keep the Traefik labels and the external `web` network as they are.
 
 ## Architecture
 
 - **`openapi.yaml`** — The single source of truth. All API endpoints, schemas, parameters, security definitions, and inline `x-codeSamples` live here. This is the only file to edit when updating API documentation.
-- **`template.hbs`** — Handlebars HTML template used by Redocly to wrap the generated Redoc output. Contains the page `<head>`, metadata, and footer. Uses `{{{redocHead}}}` and `{{{redocHTML}}}` placeholders.
+- **`template.hbs`** — Handlebars HTML template used by Redocly to wrap the generated Redoc output. Contains the page `<head>`, metadata, the fixed header, the hero (with links to v2charge.com and the API/MCP integrations page) and the footer. Uses `{{{redocHead}}}` and `{{{redocHTML}}}` placeholders. The header is 64 px high: keep `scrollYOffset` in `redocly.yaml` in sync.
 - **`redoc.js`** — Custom local build of the Redoc standalone JS bundle. Replaces the CDN-hosted `redoc.standalone.js` in the output `index.html`.
-- **`redocly.yaml`** — Redocly configuration: names the API `v2c_api`, enables cURL code samples only, and skips optional parameters in generated samples.
+- **`redocly.yaml`** — Redocly configuration: names the API `v2c_api`, enables cURL code samples only, skips optional parameters in generated samples, and sets the Redoc theme (V2C black & white, Montserrat, JetBrains Mono for code).
 - **`index.html`** — The build artifact (generated file). Do not edit manually; it is overwritten on each build.
 
 ## API Structure

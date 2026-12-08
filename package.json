@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "preview": "npx @redocly/cli preview-docs openapi.yaml",
-    "build": "npx @redocly/cli build-docs openapi.yaml -o index.html"
+    "build": "sh build.sh"
   },
   "devDependencies": {
     "@redocly/cli": "^1.34.5"

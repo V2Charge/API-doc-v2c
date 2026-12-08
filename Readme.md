@@ -53,3 +53,14 @@ npx @redocly/cli build-docs openapi.yaml -t template.hbs -o index.html
 This command will read the updated specification, apply the documentation theme, and overwrite the **`index.html`** file with the latest version.
 
 Search API docs by redoc and delete all div, replace redoc.standalone.js by redoc.js
+
+-----
+
+## 🌐 Deployment (https://api.v2charge.com)
+
+Every push to **`main`** is deployed automatically: the server (servidor-4) checks GitHub every 2 minutes, builds the `Dockerfile` (which runs `build.sh` to regenerate `index.html` from `openapi.yaml`) and replaces the site. If the new version fails its healthcheck, the previous one is restored.
+
+* You only need to push your changes to `openapi.yaml` (or `template.hbs` / `redocly.yaml`). Regenerating and committing `index.html` is optional: the server always rebuilds it.
+* The page usually goes live **2–5 minutes** after the push.
+* Look & feel: `template.hbs` (header, hero, footer) and `redocly.yaml` (Redoc theme: colours, fonts, sidebar). `assets/` holds the V2C logo.
+

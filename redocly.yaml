@@ -9,3 +9,59 @@ openapi:
       - lang: 'curl'
         label: 'cURL'
 
+# Aspecto de la documentación (identidad V2C: blanco y negro, Montserrat).
+# La cabecera fija de template.hbs mide 64 px: scrollYOffset debe coincidir.
+theme:
+  openapi:
+    scrollYOffset: 64
+    hideDownloadButton: false
+    theme:
+      colors:
+        primary:
+          main: '#0E0E0E'
+        text:
+          primary: '#1F1F1F'
+          secondary: '#7A7A78'
+        border:
+          dark: '#ECECEA'
+          light: '#F4F4F2'
+      typography:
+        fontSize: '15px'
+        lineHeight: '1.65em'
+        fontFamily: 'Montserrat, Arial, Helvetica, sans-serif'
+        fontWeightRegular: '400'
+        fontWeightBold: '600'
+        fontWeightLight: '400'
+        headings:
+          fontFamily: 'Montserrat, Arial, Helvetica, sans-serif'
+          fontWeight: '700'
+          lineHeight: '1.2em'
+        code:
+          fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'
+          fontSize: '13px'
+          color: '#0E0E0E'
+          backgroundColor: '#F4F4F2'
+        links:
+          color: '#0E0E0E'
+          visited: '#0E0E0E'
+          hover: '#7A7A78'
+          textDecoration: 'underline'
+      sidebar:
+        width: '280px'
+        backgroundColor: '#F8F8F6'
+        textColor: '#1F1F1F'
+        activeTextColor: '#0E0E0E'
+        groupItems:
+          textTransform: 'uppercase'
+      logo:
+        maxHeight: '32px'
+        maxWidth: '120px'
+        gutter: '24px'
+      rightPanel:
+        backgroundColor: '#0E0E0E'
+        textColor: '#FFFFFF'
+      codeBlock:
+        backgroundColor: '#1A1A1A'
+      fab:
+        backgroundColor: '#0E0E0E'
+        color: '#FFFFFF'

@@ -7,6 +7,8 @@ info:
 
     This API allows you to integrate your e-Charger with self-developed applications or services, enabling the creation of custom automations and advanced functionalities for your charging points.
 
+    This is the **Cloud API**. V2C chargers can also be integrated through the **Local API** (directly on your local network) and **MCP** (from your AI assistant): see [V2C integrations: Cloud API, Local API and MCP](https://v2charge.com/support/integrations-api-mcp/). Product information is available at [v2charge.com](https://v2charge.com/).
+
     # Authentication
     The API uses a Bearer Token (API Key) for authentication. You must provide your personal token in the custom header **`apikey`** with every request. If the `apikey` is invalid or missing, the API will return a **`401 Unauthorized`** error.
 
@@ -26,11 +28,6 @@ info:
   contact:
     name: V2C Support
     email: info@v2charge.com
-  x-logo: # <--- ADD THIS SECTION
-    url: https://v2charge.com/wp-content/uploads/2024/11/cropped-v2c-charge-logo-menu.png 
-    altText: V2C Logo
-    backgroundColor: '#FFFFFF' # Optional: Background color behind the logo
-    href: https://v2charge.com
 servers:
   - url: https://v2c.cloud/kong/v2c_service/
     description: V2C Production Server
@@ -165,7 +162,7 @@ paths:
           required: true
           schema:
             type: string
-          example: 'DFL2JPV'
+          example: 'YOUR_DEVICE_ID'
         - name: value
           in: query
           required: true
@@ -187,13 +184,13 @@ paths:
           label: 'cURL (Lock)'
           source: |
             curl -X 'POST' \
-              'https://v2c.cloud/kong/v2c_service/device/locked?deviceId=DFL2JPV&value=1' \
+              'https://v2c.cloud/kong/v2c_service/device/locked?deviceId=YOUR_DEVICE_ID&value=1' \
               -H 'apikey: {APIKEY}'
         - lang: curl
           label: 'cURL (Unlock)'
           source: |
             curl -X 'POST' \
-              'https://v2c.cloud/kong/v2c_service/device/locked?deviceId=DFL2JPV&value=0' \
+              'https://v2c.cloud/kong/v2c_service/device/locked?deviceId=YOUR_DEVICE_ID&value=0' \
               -H 'apikey: {APIKEY}'
   /device/dynamic:
     post:

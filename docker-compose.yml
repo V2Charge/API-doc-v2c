@@ -1,0 +1,16 @@
+# Producción de api.v2charge.com. Se despliega solo con cada push a main.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    networks: [web]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.apiv2c.rule=Host(`api.v2charge.com`)"
+      - "traefik.http.routers.apiv2c.entrypoints=websecure"
+      - "traefik.http.routers.apiv2c.tls.certresolver=letsencrypt"
+      - "traefik.http.services.apiv2c.loadbalancer.server.port=80"
+
+networks:
+  web:
+    external: true

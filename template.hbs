@@ -3,49 +3,479 @@
   <head>
     <meta charset="utf8" />
     <title>{{title}} | V2C API Documentation - Smart EV Chargers</title>
-    
+
     <meta name="description" content="Official V2C API documentation for Electric Vehicle (EV) charger integration. Provides remote control, RFID management, dynamic load balancing, and charging session statistics." />
     <meta name="keywords" content="V2C, API, REST, OpenAPI, EV Charger, Smart Charging, Dynamic Load Balancing, RFID, e-Charger, charging point" />
     <meta name="author" content="V2C Support" />
-    
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="shortcut icon" type="image/png" href="https://v2c.cloud/favicon.ico"/>
-    
+    <link rel="canonical" href="https://api.v2charge.com/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="V2C" />
+    <meta property="og:title" content="V2C API Documentation" />
+    <meta property="og:description" content="Integrate V2C smart EV chargers with your own applications: remote control, RFID, load balancing and charging statistics." />
+    <meta property="og:url" content="https://api.v2charge.com/" />
+
     <style>
+      :root {
+        --v2c-black: #0E0E0E;
+        --v2c-white: #FFFFFF;
+        --v2c-grey-light: #F4F4F2;
+        --v2c-grey-xlight: #F8F8F6;
+        --v2c-border: #ECECEA;
+        --v2c-text-secondary: #7A7A78;
+        --v2c-header-h: 64px;
+      }
+      html { scroll-padding-top: var(--v2c-header-h); }
       body {
         padding: 0;
         margin: 0;
-        background-color: #ffffff; /* Neutral background color */
-        min-height: 100vh; 
+        background-color: var(--v2c-white);
+        min-height: 100vh;
         display: flex;
         flex-direction: column;
+        font-family: Montserrat, Arial, Helvetica, sans-serif;
       }
-      .redoc-container {
-        flex-grow: 1; 
+
+      /* ---------- Header ---------- */
+      .v2c-header {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 100;
+        height: var(--v2c-header-h);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 0 28px;
+        background: var(--v2c-white);
+        border-bottom: 1px solid var(--v2c-border);
+        box-sizing: border-box;
       }
-      .footer {
-        text-align: center;
-        padding: 20px 0;
-        background-color: #f7f7f7;
-        border-top: 1px solid #eee;
-        color: #666;
-        font-family: Arial, sans-serif;
-        font-size: 14px;
+      .v2c-brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-decoration: none;
+        color: var(--v2c-black);
         flex-shrink: 0;
       }
+      .v2c-brand img { height: 24px; width: auto; display: block; }
+      .v2c-brand-label {
+        padding-left: 14px;
+        border-left: 1px solid var(--v2c-border);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--v2c-text-secondary);
+        line-height: 24px;
+      }
+      .v2c-nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+      .v2c-nav a {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--v2c-black);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .v2c-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+      .v2c-nav a.v2c-cta {
+        padding: 9px 18px;
+        background: var(--v2c-black);
+        color: var(--v2c-white);
+        border-radius: 999px;
+      }
+      .v2c-nav a.v2c-cta:hover { text-decoration: none; background: #1F1F1F; }
+      @media (max-width: 960px) {
+        .v2c-nav a:not(.v2c-cta) { display: none; }
+        .v2c-header { padding: 0 16px; }
+      }
+      @media (max-width: 420px) {
+        .v2c-brand-label { display: none; }
+      }
+
+      .redoc-container { flex-grow: 1; }
+
+      /* ---------- Hero ---------- */
+      .v2c-hero {
+        margin-top: var(--v2c-header-h);
+        position: relative;
+        overflow: hidden;
+        background-color: var(--v2c-black);
+        background-image:
+          linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+        background-size: 40px 40px;
+        color: var(--v2c-white);
+      }
+      .v2c-hero::after {
+        content: "";
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse at 75% 40%, transparent 0%, rgba(14,14,14,0.55) 55%, var(--v2c-black) 100%);
+        pointer-events: none;
+      }
+      .v2c-hero-inner, .v2c-ways { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; box-sizing: border-box; }
+      .v2c-hero-inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: 56px;
+        align-items: center;
+        padding: 80px 28px 56px;
+      }
+      .v2c-eyebrow {
+        margin: 0 0 22px;
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #A3A3A1;
+        display: flex; align-items: center; gap: 10px;
+      }
+      .v2c-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: var(--v2c-white);
+        box-shadow: 0 0 0 0 rgba(255,255,255,0.6);
+        animation: v2c-pulse 2.4s infinite;
+      }
+      @keyframes v2c-pulse {
+        0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.5); }
+        70% { box-shadow: 0 0 0 10px rgba(255,255,255,0); }
+        100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+      }
+      .v2c-hero h1 {
+        margin: 0;
+        font-size: clamp(36px, 4.6vw, 60px);
+        font-weight: 700;
+        line-height: 1.0;
+        letter-spacing: -0.035em;
+      }
+      .v2c-lead {
+        margin: 24px 0 0;
+        max-width: 520px;
+        font-size: 16px;
+        line-height: 1.65;
+        color: #C9C9C7;
+      }
+      .v2c-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+      .v2c-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 12px 22px;
+        border-radius: 999px;
+        font-size: 14px; font-weight: 600;
+        text-decoration: none;
+        transition: background .15s, color .15s, border-color .15s;
+      }
+      .v2c-btn-primary { background: var(--v2c-white); color: var(--v2c-black); }
+      .v2c-btn-primary:hover { background: #E4E4E2; }
+      .v2c-btn-ghost { border: 1px solid #3A3A3A; color: var(--v2c-white); }
+      .v2c-btn-ghost:hover { border-color: var(--v2c-white); }
+      .v2c-btn-link {
+        color: #C9C9C7;
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 13px; font-weight: 500;
+        padding-left: 8px; padding-right: 8px;
+      }
+      .v2c-btn-link:hover { color: var(--v2c-white); }
+      .v2c-specs {
+        display: flex; flex-wrap: wrap; gap: 0;
+        margin: 40px 0 0;
+        border-top: 1px solid #2A2A2A;
+      }
+      .v2c-specs div { padding: 16px 28px 0 0; margin-right: 28px; }
+      .v2c-specs div + div { padding-left: 28px; border-left: 1px solid #2A2A2A; margin-right: 0; }
+      .v2c-specs dt {
+        font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+        color: var(--v2c-text-secondary);
+      }
+      .v2c-specs dd {
+        margin: 6px 0 0;
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 13px;
+        color: var(--v2c-white);
+      }
+      .v2c-terminal {
+        background: #141414;
+        border: 1px solid #2A2A2A;
+        border-radius: 12px;
+        overflow: hidden;
+        min-width: 0;
+      }
+      .v2c-terminal-bar {
+        display: flex; align-items: center; gap: 7px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #2A2A2A;
+        background: #1A1A1A;
+      }
+      .v2c-terminal-bar i { width: 10px; height: 10px; border-radius: 50%; background: #3A3A3A; }
+      .v2c-terminal-bar span {
+        margin-left: 10px;
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11px; color: var(--v2c-text-secondary);
+      }
+      .v2c-terminal pre {
+        margin: 0;
+        padding: 22px 22px 26px;
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.7;
+        color: #E8E8E6;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .v2c-terminal .t-mute { color: #6E6E6C; }
+      .v2c-terminal .t-str { color: #BDBDBB; }
+      .v2c-terminal .t-key { color: var(--v2c-white); font-weight: 700; }
+      .v2c-cursor {
+        display: inline-block; width: 8px; height: 15px; margin-left: 4px;
+        vertical-align: text-bottom; background: var(--v2c-white);
+        animation: v2c-blink 1.1s steps(1) infinite;
+      }
+      @keyframes v2c-blink { 50% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .v2c-dot, .v2c-cursor { animation: none; } }
+      .v2c-ways {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        margin: 0 auto;
+        padding: 0 28px 64px;
+      }
+      .v2c-way {
+        display: flex; flex-direction: column; gap: 6px;
+        padding: 22px 24px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid #2A2A2A;
+        color: #A3A3A1;
+        text-decoration: none;
+        font-size: 13px; line-height: 1.55;
+        transition: border-color .15s, background .15s;
+      }
+      .v2c-way:hover { border-color: #6E6E6C; background: rgba(255,255,255,0.06); }
+      .v2c-way.is-current { border-color: var(--v2c-white); }
+      .v2c-way strong { color: var(--v2c-white); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+      .v2c-way-tag {
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v2c-text-secondary);
+      }
+      .v2c-way.is-current .v2c-way-tag { color: var(--v2c-white); }
+      @media (max-width: 960px) {
+        .v2c-hero-inner { grid-template-columns: minmax(0, 1fr); padding: 56px 20px 40px; gap: 40px; }
+        .v2c-ways { grid-template-columns: minmax(0, 1fr); padding: 0 20px 48px; }
+        .v2c-specs div, .v2c-specs div + div { padding-left: 0; border-left: 0; margin-right: 28px; }
+      }
+      /* "API docs by V2C" (fixed at the bottom of the sidebar): hidden while the hero is on screen */
+      body.v2c-hero-visible .menu-content div:has(> a[href^="https://v2charge.com"]) { visibility: hidden; }
+
+      /* Inline code: neutral instead of red */
+      .redoc-container .api-content p code,
+      .redoc-container .api-content li code {
+        color: var(--v2c-black);
+        background: var(--v2c-grey-light);
+        border-color: var(--v2c-border);
+      }
+
+      /* ---------- Footer ---------- */
+      .v2c-footer {
+        flex-shrink: 0;
+        background: var(--v2c-black);
+        color: #B5B5B3;
+        font-size: 13px;
+        line-height: 1.7;
+        position: relative;
+        z-index: 2;
+      }
+      .v2c-footer-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 56px 28px 32px;
+        box-sizing: border-box;
+      }
+      .v2c-footer-top {
+        display: grid;
+        grid-template-columns: 1.4fr repeat(4, 1fr);
+        gap: 32px;
+      }
+      .v2c-footer-about p { margin: 16px 0 0; max-width: 280px; }
+      .v2c-footer-about img { height: 26px; width: auto; display: block; filter: invert(1); }
+      .v2c-footer h4 {
+        margin: 0 0 14px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--v2c-white);
+      }
+      .v2c-footer ul { list-style: none; margin: 0; padding: 0; }
+      .v2c-footer li { margin: 0 0 6px; }
+      .v2c-footer a { color: #B5B5B3; text-decoration: none; }
+      .v2c-footer a:hover { color: var(--v2c-white); text-decoration: underline; text-underline-offset: 3px; }
+      .v2c-footer-bottom {
+        margin-top: 48px;
+        padding-top: 20px;
+        border-top: 1px solid #2A2A2A;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--v2c-text-secondary);
+      }
+      .v2c-footer-bottom a { color: var(--v2c-text-secondary); margin-left: 20px; }
+      .v2c-footer-bottom a:first-child { margin-left: 0; }
+      @media (max-width: 960px) {
+        .v2c-footer-top { grid-template-columns: repeat(2, 1fr); }
+        .v2c-footer-about { grid-column: 1 / -1; }
+      }
     </style>
-    
+
     {{{redocHead}}}
-    {{#unless disableGoogleFont}}<link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,700|Roboto:300,400,700" rel="stylesheet">{{/unless}}
+    {{#unless disableGoogleFont}}<link href="https://fonts.googleapis.com/css?family=Montserrat:400,600,700|JetBrains+Mono:400,500,700&display=swap" rel="stylesheet">{{/unless}}
   </head>
   <body>
+    <header class="v2c-header">
+      <a class="v2c-brand" href="https://v2charge.com/" title="V2C — Smart EV chargers">
+        <img src="assets/logo-v2c-black.png" alt="V2C" width="55" height="24" />
+        <span class="v2c-brand-label">API Docs</span>
+      </a>
+      <nav class="v2c-nav" aria-label="V2C">
+        <a href="https://v2charge.com/support/integrations-api-mcp/" target="_blank" rel="noopener">API &amp; MCP</a>
+        <a href="https://v2charge.com/support/v2c-cloud/get-token-id-api-rest-cloud/" target="_blank" rel="noopener">Get your API key</a>
+        <a href="https://v2charge.com/e-chargers/" target="_blank" rel="noopener">E-Chargers</a>
+        <a href="https://v2charge.com/support/" target="_blank" rel="noopener">Support</a>
+        <a href="https://v2charge.com/" target="_blank" rel="noopener">v2charge.com</a>
+        <a class="v2c-cta" href="https://v2c.cloud/" target="_blank" rel="noopener">Open V2C Cloud</a>
+      </nav>
+    </header>
+
+    <section class="v2c-hero" aria-label="V2C API">
+      <div class="v2c-hero-inner">
+        <div class="v2c-hero-copy">
+          <p class="v2c-eyebrow"><span class="v2c-dot"></span>V2C Developers &middot; REST API &middot; OpenAPI 3.1</p>
+          <h1>Connect your e&#8209;Chargers<br>to anything.</h1>
+          <p class="v2c-lead">Control V2C chargers remotely, manage RFID cards, read real-time charging data and receive webhooks &mdash; from your own apps, home automation or AI assistant.</p>
+          <div class="v2c-actions">
+            <a class="v2c-btn v2c-btn-primary" href="https://v2charge.com/support/v2c-cloud/get-token-id-api-rest-cloud/" target="_blank" rel="noopener">Get your API key <span aria-hidden="true">&rarr;</span></a>
+            <a class="v2c-btn v2c-btn-ghost" href="https://v2charge.com/support/integrations-api-mcp/" target="_blank" rel="noopener">API &amp; MCP integrations</a>
+            <a class="v2c-btn v2c-btn-link" href="openapi.yaml" download>openapi.yaml <span aria-hidden="true">&darr;</span></a>
+          </div>
+          <dl class="v2c-specs">
+            <div><dt>Base URL</dt><dd>v2c.cloud/kong/v2c_service</dd></div>
+            <div><dt>Auth</dt><dd>apikey header</dd></div>
+            <div><dt>Rate limit</dt><dd>1,000 req/day</dd></div>
+          </dl>
+        </div>
+        <div class="v2c-terminal" aria-hidden="true">
+          <div class="v2c-terminal-bar"><i></i><i></i><i></i><span>bash &mdash; v2c-api</span></div>
+<pre><span class="t-mute">$</span> curl -X POST \
+  <span class="t-str">'https://v2c.cloud/kong/v2c_service/thirdparty/device/currentstatecharge?deviceId=YOUR_DEVICE_ID'</span> \
+  -H <span class="t-str">'apikey: $V2C_API_KEY'</span>
+
+<span class="t-mute">HTTP/1.1 200 OK</span>
+{
+  <span class="t-key">"charge_state"</span>: <span class="t-str">"2"</span>,
+  <span class="t-key">"power"</span>: <span class="t-str">"1.380000"</span>,
+  <span class="t-key">"voltage"</span>: <span class="t-str">"230.50"</span>,
+  <span class="t-key">"intensity"</span>: <span class="t-str">"6"</span>,
+  <span class="t-key">"photovoltaic_on"</span>: <span class="t-str">"1"</span>
+}<span class="v2c-cursor"></span></pre>
+        </div>
+      </div>
+      <div class="v2c-ways">
+        <a class="v2c-way is-current" href="#section/Introduction">
+          <span class="v2c-way-tag">01 &middot; You are here</span>
+          <strong>Cloud API</strong>
+          <span>REST over the internet, through V2C Cloud. Works with every connected charger.</span>
+        </a>
+        <a class="v2c-way" href="https://v2charge.com/support/integrations-api-mcp/" target="_blank" rel="noopener">
+          <span class="v2c-way-tag">02</span>
+          <strong>Local API</strong>
+          <span>Talk to the charger directly on your local network, without the cloud.</span>
+        </a>
+        <a class="v2c-way" href="https://v2charge.com/support/integrations-api-mcp/" target="_blank" rel="noopener">
+          <span class="v2c-way-tag">03</span>
+          <strong>MCP</strong>
+          <span>Your charger, inside your AI assistant. Ask it to start, pause or check a charge.</span>
+        </a>
+      </div>
+    </section>
+
     <div class="redoc-container">
       {{{redocHTML}}}
     </div>
-    
-    <footer class="footer">
-      V2C &copy; 2025 All rights reserved.
+
+    <footer class="v2c-footer">
+      <div class="v2c-footer-inner">
+        <div class="v2c-footer-top">
+          <div class="v2c-footer-about">
+            <img src="assets/logo-v2c-black.png" alt="V2C" width="59" height="26" />
+            <p>Smart EV charging hardware and software, designed and manufactured in Valencia, Spain.</p>
+          </div>
+          <div>
+            <h4>Products</h4>
+            <ul>
+              <li><a href="https://v2charge.com/trydan/" target="_blank" rel="noopener">Trydan</a></li>
+              <li><a href="https://v2charge.com/trydan-pro/" target="_blank" rel="noopener">Trydan Pro</a></li>
+              <li><a href="https://v2charge.com/trydan-bidirectional/" target="_blank" rel="noopener">Trydan Bidirectional</a></li>
+              <li><a href="https://v2charge.com/e-chargers/" target="_blank" rel="noopener">All e-Chargers</a></li>
+              <li><a href="https://v2charge.com/store/" target="_blank" rel="noopener">Store</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Software</h4>
+            <ul>
+              <li><a href="https://v2charge.com/v2c-cloud/" target="_blank" rel="noopener">V2C Cloud</a></li>
+              <li><a href="https://v2charge.com/v2c-business-panel/" target="_blank" rel="noopener">V2C Business Panel</a></li>
+              <li><a href="https://v2charge.com/v2c-payments/" target="_blank" rel="noopener">V2C Payments</a></li>
+              <li><a href="https://v2c.cloud/" target="_blank" rel="noopener">Open v2c.cloud</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Developers</h4>
+            <ul>
+              <li><a href="https://v2charge.com/support/v2c-cloud/get-token-id-api-rest-cloud/" target="_blank" rel="noopener">Get your API key</a></li>
+              <li><a href="https://v2charge.com/support/integrations-api-mcp/" target="_blank" rel="noopener">API &amp; MCP integrations</a></li>
+              <li><a href="openapi.yaml" download>OpenAPI specification</a></li>
+              <li><a href="https://v2charge.com/support/v2c-cloud/" target="_blank" rel="noopener">V2C Cloud help</a></li>
+              <li><a href="mailto:info@v2charge.com">info@v2charge.com</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Company</h4>
+            <ul>
+              <li><a href="https://v2charge.com/" target="_blank" rel="noopener">v2charge.com</a></li>
+              <li><a href="https://v2charge.com/support/" target="_blank" rel="noopener">Support</a></li>
+              <li><a href="https://v2charge.com/find-your-installer/" target="_blank" rel="noopener">Find your installer</a></li>
+              <li><a href="https://v2charge.com/blog/" target="_blank" rel="noopener">Blog</a></li>
+              <li><a href="https://v2charge.com/connect/" target="_blank" rel="noopener">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="v2c-footer-bottom">
+          <span>&copy; <span id="v2c-year">2026</span> V2C. All rights reserved.</span>
+          <span>
+            <a href="https://v2charge.com/legal-notice/" target="_blank" rel="noopener">Legal notice</a>
+            <a href="https://v2charge.com/privacy-policy/" target="_blank" rel="noopener">Privacy policy</a>
+            <a href="https://v2charge.com/cookies-policy/" target="_blank" rel="noopener">Cookies policy</a>
+          </span>
+        </div>
+      </div>
     </footer>
-    
+    <script>
+      document.getElementById('v2c-year').textContent = new Date().getFullYear();
+      (function () {
+        var hero = document.querySelector('.v2c-hero');
+        if (!hero || !('IntersectionObserver' in window)) return;
+        new IntersectionObserver(function (e) {
+          document.body.classList.toggle('v2c-hero-visible', e[0].isIntersecting);
+        }, { rootMargin: '0px 0px -60px 0px' }).observe(hero);
+      })();
+    </script>
   </body>
 </html>
